@@ -1,12 +1,16 @@
 // bun test src/problems/02-debounce/test/debounce.test.ts
 
-export function debounce<F extends (...args: any[]) => void>(fn: F, delay: number) {
-  let id: string | number | NodeJS.Timeout | undefined
-  return function debounced(this: unknown, ...args: Parameters<F>){
+export function debounce<F extends (...args: any[]) => void>(
+  fn: F,
+  delay: number
+): (...args: Parameters<F>) => void
+  {
+  let id: ReturnType<typeof setTimeout> | null = null
+  return function(this: unknown, ...args: Parameters<F>) {
     if (id){
       clearTimeout(id)
     }
-    id = setTimeout(()=>{
+    id = setTimeout(() =>{
       fn.apply(this, args)
     }, delay)
 
