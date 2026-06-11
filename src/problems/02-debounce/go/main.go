@@ -7,21 +7,20 @@ import (
 )
 
 func debounce(callback func(any), delay int) func(any) {
+	var t *time.Timer
 	var mu sync.Mutex
-	var timer *time.Timer
 
-	return func(arg any) {
+	return func(a any) {
 		mu.Lock()
 		defer mu.Unlock()
-
-		if timer != nil {
-			timer.Stop()
+		if t != nil {
+			t.Stop()
 		}
-
-		timer = time.AfterFunc(time.Duration(delay)*time.Millisecond, func() {
-			callback(arg)
+		t = time.AfterFunc(time.Duration(delay)*time.Millisecond, func() {
+			callback(a)
 		})
 	}
+
 }
 
 func main() {
