@@ -3,6 +3,37 @@
 import { detectType } from '@course/utils'
 
 export function deepEquals(a: any, b: any, cache = new Map()): boolean {
+  // basic types
+  if(a === b){
+    return true
+  }
+  const aType = detectType(a)
+  const bType = detectType(b)
+  if(aType !== bType){
+    return false
+  }
+
+  if(typeof a !== 'object'){
+    return a === b
+  }
+
+  if (aType === 'array'){
+    if (a.length !== b.length){
+      return false
+    }
+    for (let i = 0; i < a.length; i++) {
+      if (a[i] !== b[i]) {
+        return false
+      }
+    }
+  }
+
+  if (aType === 'object'){
+    Object.entries(a)
+  }
+
+
+
 
 }
 
