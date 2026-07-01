@@ -3,10 +3,15 @@
 import { detectType } from '@course/utils'
 
 export function deepEquals(a: any, b: any, cache = new Map()): boolean {
+  if(cache.has(a) && cache.get(a) === b){
+    return true
+  }
   // basic types
   if(a === b){
     return true
   }
+
+
   const aType = detectType(a)
   const bType = detectType(b)
   if(aType !== bType){
@@ -17,24 +22,20 @@ export function deepEquals(a: any, b: any, cache = new Map()): boolean {
     return a === b
   }
 
-  if (aType === 'array'){
-    if (a.length !== b.length){
+  const [keysA, keysB] = [new Set(Object.keys(a)), new Set(Object.keys(b))]
+
+  if(keysA.symmetricDifference(keysB).size >0 ) {
+    return false
+  }
+  cache.set(a, b)
+
+  for(const key of keysA){
+    if(!deepEquals(a[key], b[key], cache) ){
       return false
     }
-    for (let i = 0; i < a.length; i++) {
-      if (a[i] !== b[i]) {
-        return false
-      }
-    }
   }
 
-  if (aType === 'object'){
-    Object.entries(a)
-  }
-
-
-
-
+  return true
 }
 
 // --- Examples ---
@@ -47,6 +48,6 @@ export function deepEquals(a: any, b: any, cache = new Map()): boolean {
 // console.log(deepEquals({ a: 1, b: 2 }, { b: 2, a: 1 })) // Expected: true
 // console.log(deepEquals({ a: 1 }, { a: 2 }))            // Expected: false
 
-// const a: any = { value: 1 }; a.self = a
-// const b: any = { value: 1 }; b.self = b
-// console.log(deepEquals(a, b))                           // Expected: true (circular)
+const a: any = { value: 1 }; a.self = a
+const b: any = { value: 1 }; b.self = b
+console.log(deepEquals(a, b))                           // Expected: true (circular)
