@@ -8,9 +8,21 @@ const REJECTED: PromiseStatus = 'rejected'
 
 // Step 1: Define types and constants
 //  - Executor
+type TExecutor<T> = (
+  resolve: (value: T | PromiseLike<T>) => void,
+  reject: (reason: any) => any,
+) => void
 //  - OnFulfilled<T,R>
 //  - OnRejected<R>
+type OnFulfilled<T, R> = null | undefined | ((value: T | PromiseLike<T>) => R)
+type OnRejected<R> = null | undefined | ((reason: any) => R)
 //  - Handler
+type THandler = {
+  onFulfilled: (val: any) => any
+  onRejected: (reason: any) => any
+  resolve: (value: any) => void
+  reject: (reason: any) => void
+}
 //  - Update MyPromise<T> with types above
 // Step 2: Define class fields
 //  - handlers, status, value, isResolved
@@ -22,20 +34,103 @@ const REJECTED: PromiseStatus = 'rejected'
 // - Run tests for then / catch and chaining
 // Step 7: static resolve, static reject
 // - Run tests for statics
-export class MyPromise {
-  constructor(executor: any) {}
+export class MyPromise<T> {
+  value: T | null = null
+  status: PromiseStatus = PENDING
+  handlers: THandler[] = []
+  isResolved: boolean = false
 
-  then() {
-    throw new Error('Not implemented')
+  constructor(executor: TExecutor<T>) {
+    try {
+      executor(this.resolve, this.reject)
+    } catch (e) {
+      this.reject(e)
+    }
   }
-  catch() {
-    throw new Error('Not implemented')
+
+  then<R = T>(onFulfilled: OnFulfilled<T, R>, onRejected?: OnRejected<R>) {
+    const handler: THandler = {
+      onFulfilled: typeof onFulfilled === 'function' ? onFulfilled : (v) => v,
+      onRejected:
+        typeof onRejected === 'function'
+          ? onRejected
+          : (v) => {
+              throw v
+            },
+      resolve: () => {},
+      reject: () => {},
+    }
+
+    const promise = new MyPromise<R>((resolve, reject) => {
+      handler.resolve = resolve
+      handler.reject = reject
+    })
+
+    this.handlers.push(handler)
+
+    if (this.status != PENDING) {
+      this.execute()
+    }
+    return promise
   }
-  static resolve() {
-    throw new Error('Not implemented')
+
+  #settle = (value: T | PromiseLike<T>, status = FULFILLED) => {
+    if (this.isResolved) {
+      return
+    }
+
+    this.isResolved = true
+    const update = (value: T) => {
+      this.value = value
+      this.status = status
+      this.execute()
+    }
+
+    if (value instanceof MyPromise) {
+      value.then(update)
+    } else {
+      update(value as T)
+    }
   }
-  static reject() {
-    throw new Error('Not implemented')
+
+  execute = () => {
+    for(const {onFulfilled, onRejected, resolve, reject} of this.handlers){
+      const handler = this.status === FULFILLED
+        ? onFulfilled
+        : onRejected
+
+      queueMicrotask(() => {
+        try {
+          const value = handler(this.value)
+          if (value instanceof MyPromise){
+            value.then(resolve, reject)
+          }else{
+            resolve(value)
+          }
+        } catch (e){
+          reject(e)
+        }
+      })
+    }
+
+  }
+
+  resolve = (value: T | PromiseLike<T>) => {
+    this.#settle(value)
+  }
+
+  reject = (reason: any) => {
+    this.#settle(reason, REJECTED)
+  }
+
+  catch<R>(onRejected: OnRejected<R>) {
+    return this.then(null, onRejected)
+  }
+  static resolve<T>(value: T) {
+    return new MyPromise<T>((resolve) => resolve(value))
+  }
+  static reject<R>(value: R) {
+    return new MyPromise<R>((_, reject) => reject(value))
   }
 }
 
@@ -77,3 +172,44 @@ export class MyPromise {
 // --- Step 7: static resolve, static reject ---
 // MyPromise.resolve(99).then((v: any) => console.log(v))   // Expected: 99
 // MyPromise.reject('no').catch((e: any) => console.log(e))  // Expected: "no"
+
+// 1. PROMISE CREATION
+// The executor function runs immediately and synchronously when 'new Promise' is called.
+const fetchUserData = (userId) => {
+  return new MyPromise((resolve, reject) => {
+    console.log('1. Internal process started...') // Synchronous execution
+
+    // Simulating an asynchronous network request using setTimeout
+    setTimeout(() => {
+      const database = {
+        42: { name: 'Alice', role: 'Engineer' },
+        99: { name: 'Bob', role: 'Designer' },
+      }
+
+      const user = database[userId]
+
+      if (user) {
+        // If user exists, transition state to FULFILLED and set [[PromiseResult]] to user
+        resolve(user)
+      } else {
+        // If user is missing, transition state to REJECTED and set [[PromiseResult]] to Error
+        reject(new Error(`User with ID ${userId} not found.`))
+      }
+    }, 1500) // 1.5 second delay
+  })
+}
+
+// 2. PROMISE CONSUMPTION
+// These handlers are registered immediately but execute asynchronously via the Microtask Queue.
+console.log('2. Registering promise handlers...')
+
+fetchUserData(42)
+  .then((userData) => {
+    // This runs only if resolve() was called
+    console.log('Success! User data received:', userData)
+  })
+  .catch((error) => {
+    // This runs only if reject() was called or if an error was thrown inside the executor
+    console.error('Failure! Error message:', error.message)
+  })
+console.log('3. Outside code keeps executing while the background work happens!')

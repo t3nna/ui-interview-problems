@@ -1,20 +1,20 @@
 // bun test src/problems/02-debounce/test/debounce.test.ts
 
-export function debounce<F extends (...args: any[]) => void>(
+export function debounce<F extends (...args: any[]) => any>(
   fn: F,
   delay: number
-): (...args: Parameters<F>) => void
-  {
-  let id: ReturnType<typeof setTimeout> | null = null
-  return function(this: unknown, ...args: Parameters<F>) {
-    if (id){
+): (...args: Parameters<F>) => void{
+  let id: ReturnType<typeof setTimeout>  | null = null
+ return (...args: Parameters<F>) => {
+    if (id) {
       clearTimeout(id)
     }
     id = setTimeout(() =>{
-      fn.apply(this, args)
-    }, delay)
+      fn(args)
+      id=null
+    },delay)
 
-  }
+ }
 }
 
 // --- Examples ---
