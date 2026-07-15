@@ -19,7 +19,10 @@ const DEFAULT_CONFIG: Partial<TComponentConfig<any>> = {
   tag: 'div',
 }
 
-type TComponentListener = { type: string; callback: EventListenerOrEventListenerObject }
+type TComponentListener = {
+  type: string
+  callback: EventListenerOrEventListenerObject
+}
 
 /**
  * @param type
@@ -41,7 +44,12 @@ export abstract class AbstractComponent<T extends object> {
    * - Initializes events as an empty array
    */
   constructor(config: TComponentConfig<T>) {
-    // TODO: implement
+    this.config = {
+      ...DEFAULT_CONFIG,
+      ...config,
+    }
+    this.container = null
+    this.events = []
   }
 
   /**
@@ -56,7 +64,21 @@ export abstract class AbstractComponent<T extends object> {
    *   - Store { type, callback } in this.events array
    */
   init() {
-    // TODO: implement
+    this.container = document.createElement(this.config.tag!)
+    for (const className of this.config.className ?? []) {
+      this.container.classList.add(className)
+    }
+    for(const type of this.config.listeners?? []){
+      const classFunction = toEventName(type)
+      const callback = (this as unknown as Record<string, EventListener>)[classFunction].bind(this)
+      if (callback === null){
+        throw new Error('Event handler error')
+      }
+
+      const handler = {type, callback}
+      this.events.push(handler)
+      this.container!.addEventListener(type, callback)
+    }
   }
 
   afterRender() {}
@@ -70,7 +92,12 @@ export abstract class AbstractComponent<T extends object> {
    * - Call afterRender() hook
    */
   render() {
-    // TODO: implement
+    if(this.container){
+      this.destroy()
+    }
+    this.init()
+    this.container!.innerHTML = this.toHTML()
+    this.config.root.appendChild(this.container!)
   }
 
   toHTML(): string {
@@ -84,6 +111,10 @@ export abstract class AbstractComponent<T extends object> {
    * - Remove the container from the DOM
    */
   destroy() {
-    // TODO: implement
+    for(const {type, callback} of this.events){
+      this.container?.removeEventListener(type, callback)
+
+    }
+    this.container?.remove()
   }
 }
