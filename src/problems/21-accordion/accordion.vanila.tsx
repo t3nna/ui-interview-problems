@@ -29,7 +29,21 @@ type TAccordionProps = {
 }
 
 export class Accordion extends AbstractComponent<TAccordionProps> {
+  constructor(config: TComponentConfig<TAccordionProps>) {
+    super(config)
+  }
   toHTML(): string {
-    return ``
+    const content = this.config.items.map(this.getItemTemplate).join('')
+    return `<ul>${content}</ul>`
+  }
+  getItemTemplate = (item: TAccordionItem) =>{
+    return `
+<li>
+      <details>
+        <summary>${item.title}</summary> 
+        <section>${item.content}</section>
+        </details> 
+</li>
+    `
   }
 }
