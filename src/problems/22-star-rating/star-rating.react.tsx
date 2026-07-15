@@ -1,6 +1,7 @@
 import css from './star-rating.module.css'
 import flex from '@course/styles'
 import cx from '@course/cx'
+import { useState } from 'react'
 
 /**
  * Expected input:
@@ -28,8 +29,49 @@ import cx from '@course/cx'
 
 const STAR = '⭐️'
 const STARS_COUNT = 5
-type TProps = {}
+type TProps = {
+  value: number
+  onChange: (value: number) => void
+  readonly?: boolean
+}
 
 export const StarRating = (props: TProps) => {
-  return <div>TODO: Implement</div>
+  const stars: number[] = []
+  const [selected, setSelected] = useState(props.value)
+  for (let i = 0; i < STARS_COUNT; i++) {
+    stars[i]= i+1
+  }
+
+  function handleStarClick(id: number){
+    setSelected(id)
+  }
+
+  return <div role='radiogroup'>
+    {stars.map((val) =>
+      (<Star label={val} value={selected} onChange={handleStarClick} key={val} />)
+
+    )}
+
+  </div>
+}
+
+type StarProps = {
+  label: number
+  value: number
+  onChange: (id: number) => void
+}
+function Star ({value, label, onChange}: StarProps) {
+  return (<button
+    role="radio"
+    aria-label={`Rating of ${label}`}
+    aria-selected={value === label }
+    data-checked={label<=  value}
+    onClick={() => {onChange(label)}}
+    style={{
+      backgroundColor: label <= value ? 'red' : 'green'
+    }}
+  >
+    {STAR}
+  </button>)
+
 }

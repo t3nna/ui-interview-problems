@@ -100,7 +100,7 @@ export const StarRatingVanillaExample = () => {
   )
 }
 export const StarRatingStudentExample = () => {
-  return <StarRatingStudent />
+  return <StarRatingStudent onChange={() => {}} value={3} readonly={false} />
 }
 
 export const StarRatingStudentVanillaExample = () => {
