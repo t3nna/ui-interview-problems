@@ -30,20 +30,32 @@ import { useState } from 'react'
 const STAR = '⭐️'
 const STARS_COUNT = 5
 type TProps = {
-  value: number
-  onChange: (value: number) => void
+  value?: number
+  defaultValue?: number
+  onChange?: (value: number) => void
   readonly?: boolean
 }
 
-export const StarRating = (props: TProps) => {
+export const StarRating = ({ value, defaultValue = 0, onChange, readonly }: TProps) => {
   const stars: number[] = []
-  const [selected, setSelected] = useState(props.value)
+  const [localValue, setLocalValue] = useState(defaultValue)
+
+  const isControlled = value !== undefined
+  const activeValue = isControlled ? value : localValue
+
   for (let i = 0; i < STARS_COUNT; i++) {
     stars[i] = i + 1
   }
 
   function handleStarClick(id: number) {
-    setSelected(id)
+    if (readonly) {
+      return
+    }
+
+    if (isControlled) {
+      onChange?.(id)
+    }
+    setLocalValue(id)
   }
 
   return (
@@ -51,10 +63,10 @@ export const StarRating = (props: TProps) => {
       {stars.map((val) => (
         <Star
           label={val}
-          value={selected}
+          value={activeValue}
           onChange={handleStarClick}
           key={val}
-          readonly={props.readonly}
+          readonly={readonly}
         />
       ))}
     </div>
