@@ -22,8 +22,19 @@ type TTabsProps = {
  *   aria-controls="tab-panel", aria-selected={isActive}
  */
 export function Tab({ name, isActive }: TTabProps) {
-  // TODO: implement
-  return null
+  return (
+    <li role="presentation">
+      <button
+        role="tab"
+        id={`tab-${name}`}
+        data-tab-name={name}
+        aria-controls="tab-panel"
+        aria-selected={isActive}
+      >
+        {name}
+      </button>
+    </li>
+  )
 }
 
 /**
@@ -45,8 +56,45 @@ export function Tab({ name, isActive }: TTabProps) {
  * - If target ref exists, use createPortal with a <div role="tabpanel"> wrapper instead
  */
 export function Tabs({ defaultTab, children, target }: TTabsProps) {
-  // TODO: implement
-  return <div>TODO: Implement Tabs</div>
+  const [activeTab, setActiveTab] = useState(defaultTab || children[0].props.name)
+
+  function handleTabClick({ target }: React.MouseEvent<HTMLUListElement>) {
+   if(target instanceof HTMLButtonElement) {
+     const tabName  = target.dataset.tabName
+     if (tabName) {
+      setActiveTab(tabName)
+     }
+   }
+
+  }
+
+  const correctTab = children.find((child) => child.props.name === activeTab)
+
+  const tabContent = correctTab?.props.children
+
+  return (
+    <div>
+      <nav>
+        <ul
+          role="tablist"
+          onClickCapture={handleTabClick}
+          className={cx(flex.flexRowStart, flex.flexGap16)}
+        >
+          {children.map((child) =>
+            React.cloneElement(child, { isActive: child.props.name === activeTab }),
+          )}
+        </ul>
+      </nav>
+      <section
+        role="tabpanel"
+        id="tab-panel"
+        aria-labelledby={`tab-${activeTab}`}
+        className={tabs.container}
+      >
+        {tabContent}
+      </section>
+    </div>
+  )
 }
 
 /**
